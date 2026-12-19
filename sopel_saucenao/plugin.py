@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from sopel.trigger import Trigger
 
 
+prefixed = plugin.output_prefix('[SauceNAO] ')
 SEEN_URLS_KEY = 'sauce_url_memory'
 RESULT_CACHE_KEY = 'sauce_result_cache'
 CACHE_LOCK = threading.Lock()
@@ -63,6 +64,7 @@ def collect_urls(bot: SopelWrapper, trigger: Trigger):
     bot.memory[SEEN_URLS_KEY][trigger.sender] = url
 
 
+@prefixed
 @plugin.example('.sauce https://i.redd.it/abcdefghijk1.jpg')
 @plugin.example('.sauce')
 @plugin.command('sauce')
