@@ -32,9 +32,15 @@ def find_sauce(
     Query SauceNAO by URL; extract Pixiv and Danbooru/Gelbooru links (if
     available) from the highest-similarity result.
     """
-    r = requests.get(
+    # Using POST to keep the API key out of logs or error output that includes
+    # the request URL. If the user is behind a proxy or other intermediary that
+    # records request bodies the API key can still be captured, but protecting
+    # against MITM is out of scope here. This is enough to prevent Sopel's
+    # built-in "unhandled exception" handler from leaking a GET URL containing
+    # the `api_key` value.
+    r = requests.post(
         "https://saucenao.com/search.php",
-        params={
+        data={
             "api_key": api_key,
             "output_type": 2,  # 2 = JSON
             "db": 999,         # 999 = search all indexes
@@ -46,7 +52,13 @@ def find_sauce(
 
     if r.status_code == 429:
         raise SauceNAOError("SauceNAO rate limit exceeded.")
-    r.raise_for_status()
+    elif r.status_code >= 400:
+        raise SauceNAOError(
+            f"HTTP error {r.status_code} from SauceNAO; try again later.")
+    try:
+        r.raise_for_status()
+    except requests.HTTPError:
+        raise SauceNAOError(f"Unhandled HTTP error {r.status_code}") from None
 
     payload = r.json()
     header_status = payload.get("header", {}).get("status", 0)
